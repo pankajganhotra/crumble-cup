@@ -1,0 +1,127 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>Crumble Cup: endless cookie rain</title>
+<meta name="description" content="Cookies rain into your cup. Tap matching groups to clear them before the cup overflows. It never ends.">
+<style>
+:root{--bg:#17102a;--ink:#f4efe6;--mute:#b9aed0;--gold:#ffb938}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--ink);font:17px/1.55 Inter,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;overflow:hidden;touch-action:manipulation;user-select:none}
+#app{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;padding:env(safe-area-inset-top) 12px env(safe-area-inset-bottom)}
+header{width:100%;max-width:480px;display:flex;justify-content:space-between;align-items:flex-end;padding:10px 4px 6px}
+.stat small{display:block;color:var(--mute);font-size:16px;line-height:1.2}
+.stat b{font-size:28px;line-height:1.1;font-variant-numeric:tabular-nums}
+h1{margin:0;font:800 22px/1 "Baloo 2",Inter,system-ui,sans-serif;letter-spacing:.01em;color:var(--gold)}
+#wrap{position:relative;flex:1;width:100%;max-width:480px;min-height:0;margin-bottom:10px}
+canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+.ov{position:absolute;inset:0;display:none;flex-direction:column;align-items:center;justify-content:center;gap:12px;text-align:center;background:rgba(23,16,42,.86);padding:24px;border-radius:20px}
+.ov.on{display:flex}
+.ov h2{margin:0;font:800 40px/1.05 "Baloo 2",Inter,system-ui,sans-serif;color:var(--gold)}
+.ov p{margin:0;color:var(--mute);max-width:30ch}
+button{font:700 18px/1 Inter,system-ui,sans-serif;border:0;border-radius:14px;padding:16px 26px;min-width:240px;min-height:52px;color:#2a1a05;background:var(--gold);cursor:pointer;transition:transform .12s}
+button:active{transform:scale(.97)}
+button.ghost{background:transparent;color:var(--ink);border:2px solid #4b3e72}
+button:focus-visible{outline:3px solid #fff;outline-offset:3px}
+#ad{background:#7b6bff;color:#fff}
+@media (prefers-reduced-motion:reduce){button{transition:none}}
+</style></head><body>
+<div id="app">
+ <header>
+  <div class="stat"><small>Score</small><b id="score">0</b></div>
+  <h1>Crumble Cup</h1>
+  <div class="stat" style="text-align:right"><small>Level <span id="lvl">1</span> · Best</small><b id="best">0</b></div>
+ </header>
+ <div id="wrap"><canvas id="c" aria-label="Crumble Cup game board"></canvas>
+  <div class="ov on" id="start"><h2>Crumble Cup</h2><p>Cookies rain into the cup. Tap a group of 2 or more matching cookies to clear it. Don't let the cup fill up.</p><button id="play">Play</button></div>
+  <div class="ov" id="over"><h2>Cup's full!</h2><p id="osum"></p><button id="ad">Watch ad: clear the top rows</button><button id="again" class="ghost">Play again</button></div>
+  <div class="ov" id="adscreen"><h2>Ad break</h2><p id="adtxt">Prototype ad slot. A real ad SDK plugs in here.</p></div>
+ </div>
+</div>
+<script>
+(()=>{
+const COLS=7,MIN=2;let ROWS=11;
+const TYPES=[
+ {n:'choc',c:'#7a4a2e',a:'#3b2013'},
+ {n:'gold',c:'#ffb938',a:'#b3701a'},
+ {n:'rose',c:'#ff6f9c',a:'#b02c5b'},
+ {n:'mint',c:'#5fe0b7',a:'#1f8a69'},
+ {n:'blue',c:'#7d8bff',a:'#3945b8'},
+ {n:'sun',c:'#fff06a',a:'#b09a12'}];
+const $=id=>document.getElementById(id);
+const cv=$('c'),ctx=cv.getContext('2d');
+let W,H,cell,ox,oy,dpr;
+function resize(){dpr=Math.min(devicePixelRatio||1,2);const r=cv.getBoundingClientRect();W=r.width;H=r.height;cv.width=W*dpr;cv.height=H*dpr;
+ cell=W/COLS;if(state!=='play'&&state!=='over'&&state!=='ad'||!cols)ROWS=Math.max(9,Math.min(14,Math.floor(H/cell)));cell=Math.min(W/COLS,H/ROWS);ox=(W-cell*COLS)/2;oy=H-cell*ROWS;}
+addEventListener('resize',resize);
+let g,cols=null,parts,pops,state='start',spawnT,time,shake,adsUsed,runs=0,best=+localStorage.cc_best||0;
+$('best').textContent=best;
+function reset(){cols=Array.from({length:COLS},()=>[]);parts=[];pops=[];g={score:0,level:1,over:false};spawnT=0.5;time=0;shake=0;adsUsed=0;
+ for(let i=0;i<18;i++)drop(true);hud();}
+function ntypes(){return Math.min(6,3+Math.floor((g.level+1)/2))}
+function interval(){return Math.max(.26,0.85*Math.pow(.9,g.level-1))}
+function drop(quiet){const free=[];for(let c=0;c<COLS;c++)if(cols[c].length<ROWS)free.push(c);
+ if(!free.length)return end();const c=free[Math.random()*free.length|0];
+ cols[c].push({t:Math.random()*ntypes()|0,y:-1.2,wob:Math.random()*6});
+ if(cols[c].length>=ROWS&&!quiet)end();}
+// row index 0 = bottom. visual target y (row from top) = ROWS-1-i
+function group(c,i){const t=cols[c][i].t,seen=new Set([c*100+i]),st=[[c,i]];
+ while(st.length){const [x,y]=st.pop();for(const [dx,dy] of [[1,0],[-1,0],[0,1],[0,-1]]){const nx=x+dx,ny=y+dy;
+  if(nx<0||nx>=COLS||ny<0||!cols[nx][ny]||cols[nx][ny].t!==t||seen.has(nx*100+ny))continue;seen.add(nx*100+ny);st.push([nx,ny]);}}
+ return [...seen].map(k=>[k/100|0,k%100]);}
+function tap(px,py){if(state!=='play')return;const c=Math.floor((px-ox)/cell),row=ROWS-1-Math.floor((py-oy)/cell);
+ if(c<0||c>=COLS||row<0||!cols[c][row]){return}
+ const grp=group(c,row);if(grp.length<MIN){shake=.18;return}
+ const n=grp.length;const pts=n*n*5;g.score+=pts;
+ const sel={};grp.forEach(([x,y])=>{const k=cols[x][y];burst(x,y,k.t);(sel[x]=sel[x]||[]).push(y)});
+ for(const x in sel){cols[x]=cols[x].filter((_,i)=>!sel[x].includes(i))}
+ pops.push({x:ox+(c+.5)*cell,y:oy+(ROWS-1-row)*cell,t:0,s:'+'+pts});
+ const lv=1+Math.floor(g.score/400);if(lv>g.level){g.level=lv;pops.push({x:W/2,y:H/3,t:0,s:'Level '+lv,big:1})}
+ if(navigator.vibrate)navigator.vibrate(8);hud();}
+function burst(x,y,t){if(parts.length>160)return;for(let i=0;i<4;i++)parts.push({x:ox+(x+.5)*cell,y:oy+(ROWS-y-.5)*cell,vx:(Math.random()-.5)*260,vy:-Math.random()*240-40,l:.5,col:TYPES[t].c})}
+function hud(){$('score').textContent=g.score;$('lvl').textContent=g.level}
+function end(){if(g.over)return;g.over=true;state='over';if(g.score>best){best=g.score;localStorage.cc_best=best;$('best').textContent=best}
+ $('osum').textContent='Score '+g.score+' · Level '+g.level;$('ad').style.display=adsUsed?'none':'';$('over').classList.add('on');}
+// Ad hooks: replace with a real SDK (AdMob/web). Prototype shows a 2.5s stub.
+function showAd(label,done){state='ad';$('over').classList.remove('on');$('adtxt').textContent='Prototype '+label+' slot. A real ad SDK plugs in here.';$('adscreen').classList.add('on');
+ setTimeout(()=>{$('adscreen').classList.remove('on');done()},2500)}
+$('play').onclick=()=>{$('start').classList.remove('on');reset();state='play';runs++};
+$('ad').onclick=()=>showAd('rewarded video',()=>{adsUsed=1;g.over=false;for(let c=0;c<COLS;c++)cols[c].length=Math.min(cols[c].length,ROWS-5);state='play'});
+$('again').onclick=()=>{const go=()=>{$('over').classList.remove('on');reset();state='play'};runs++;if(runs>1&&runs%1===0)showAd('interstitial',go);else go()};
+cv.addEventListener('pointerdown',e=>{const r=cv.getBoundingClientRect();tap(e.clientX-r.left,e.clientY-r.top)});
+function art(t,x,y,s,wob){const T=TYPES[t],r=s*.43;ctx.save();ctx.translate(x,y);ctx.fillStyle=T.c;ctx.strokeStyle=T.a;ctx.lineWidth=Math.max(2,s*.06);ctx.beginPath();
+ if(t===0){ctx.arc(0,0,r,0,7)}
+ else if(t===1){const q=r*.9;ctx.roundRect(-q,-q,q*2,q*2,q*.35)}
+ else if(t===2){for(let i=0;i<10;i++){const a=i*Math.PI/5-Math.PI/2,k=i%2?r*.55:r*1.05;ctx.lineTo(Math.cos(a)*k,Math.sin(a)*k)}ctx.closePath()}
+ else if(t===3){ctx.arc(0,0,r,0,7)}
+ else if(t===4){ctx.moveTo(0,r);ctx.lineTo(r*1.05,0);ctx.lineTo(0,-r);ctx.lineTo(-r*1.05,0);ctx.closePath()}
+ else{ctx.moveTo(0,r*.95);ctx.bezierCurveTo(r*1.5,r*.2,r*.7,-r*1.1,0,-r*.35);ctx.bezierCurveTo(-r*.7,-r*1.1,-r*1.5,r*.2,0,r*.95)}
+ ctx.fill();ctx.stroke();
+ ctx.fillStyle=T.a;const d=s*.07;
+ if(t===3){ctx.beginPath();ctx.arc(0,0,r*.32,0,7);ctx.fillStyle='#17102a';ctx.fill()}
+ else for(const [a,b] of [[-.3,-.25],[.25,-.1],[-.05,.3],[.3,.35]]){ctx.beginPath();ctx.arc(a*r,b*r,d,0,7);ctx.fill()}
+ ctx.restore()}
+let last=performance.now();
+function frame(now){const dt=Math.min(.05,(now-last)/1000);last=now;
+ if(state==='play'){time+=dt;spawnT-=dt;if(spawnT<=0){spawnT+=interval();drop()}}
+ ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,W,H);
+ let sx=0;if(shake>0){shake-=dt;sx=Math.sin(shake*90)*4}
+ ctx.save();ctx.translate(sx,0);
+ // cup
+ ctx.fillStyle='#241a42';ctx.beginPath();ctx.roundRect(ox-6,oy,cell*COLS+12,cell*ROWS+6,[6,6,22,22]);ctx.fill();
+ ctx.strokeStyle='rgba(255,255,255,.08)';ctx.lineWidth=1;for(let c=1;c<COLS;c++){ctx.beginPath();ctx.moveTo(ox+c*cell,oy);ctx.lineTo(ox+c*cell,oy+cell*ROWS);ctx.stroke()}
+ // danger line
+ let hi=0;for(const col of cols)hi=Math.max(hi,col.length);
+ if(hi>=ROWS-3){ctx.fillStyle='rgba(255,90,110,'+(.08+.06*Math.sin(now/120))+')';ctx.fillRect(ox,oy,cell*COLS,cell*3)}
+ ctx.strokeStyle='rgba(255,120,140,.5)';ctx.setLineDash([6,6]);ctx.beginPath();ctx.moveTo(ox,oy+cell*.02);ctx.lineTo(ox+cell*COLS,oy+cell*.02);ctx.stroke();ctx.setLineDash([]);
+ for(let c=0;c<COLS;c++)for(let i=0;i<cols[c].length;i++){const k=cols[c][i],ty=ROWS-1-i;
+  if(k.y<ty){k.y=Math.min(ty,k.y+(7+(ty-k.y))*dt*1.6)}else k.y=ty;
+  art(k.t,ox+(c+.5)*cell,oy+(k.y+.5)*cell,cell*.95);}
+ ctx.restore();
+ for(let i=parts.length-1;i>=0;i--){const p=parts[i];p.l-=dt;if(p.l<=0){parts.splice(i,1);continue}p.vy+=700*dt;p.x+=p.vx*dt;p.y+=p.vy*dt;ctx.globalAlpha=p.l*2;ctx.fillStyle=p.col;ctx.fillRect(p.x,p.y,5,5)}
+ ctx.globalAlpha=1;ctx.textAlign='center';
+ for(let i=pops.length-1;i>=0;i--){const p=pops[i];p.t+=dt;if(p.t>.8){pops.splice(i,1);continue}ctx.globalAlpha=1-p.t/.8;ctx.fillStyle=p.big?'#ffb938':'#fff';ctx.font=(p.big?'800 36px':'800 20px')+' Inter,system-ui,sans-serif';ctx.fillText(p.s,p.x,p.y-p.t*50)}
+ ctx.globalAlpha=1;requestAnimationFrame(frame)}
+resize();reset();requestAnimationFrame(frame);
+window.__cc={get state(){return state},get g(){return g},cols:()=>cols};
+})();
+</script></body></html>
