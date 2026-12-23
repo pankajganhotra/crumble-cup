@@ -1,0 +1,25 @@
+# Signed bundle on every v* tag or manual run. Uploads to Play only when the repo variable PLAY_UPLOAD is "true"
+# (Play needs the app to exist and its first bundle to be added by hand).
+name: Release
+on:
+  push:
+    tags: ["v*"]
+  workflow_dispatch:
+    inputs:
+      track:
+        type: choice
+        options: [internal, alpha, beta, production]
+        default: internal
+      notes:
+        type: string
+        default: ""
+jobs:
+  android:
+    uses: pankajganhotra/tvc-core/.github/workflows/android-release.yml@main
+    with:
+      package-name: in.co.thevibecoder.crumblecup
+      working-directory: app
+      track: ${{ inputs.track || 'internal' }}
+      release-notes: ${{ inputs.notes || github.ref_name }}
+      upload: ${{ vars.PLAY_UPLOAD == 'true' }}
+    secrets: inherit

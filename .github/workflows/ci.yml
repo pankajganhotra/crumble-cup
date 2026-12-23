@@ -1,0 +1,12 @@
+name: CI
+on:
+  pull_request:
+    paths: ['app/**', '.github/**']
+  push:
+    branches: [main]
+    paths: ['app/**', '.github/**']
+jobs:
+  flutter:
+    uses: pankajganhotra/tvc-core/.github/workflows/flutter-ci.yml@main
+    with:
+      working-directory: app
