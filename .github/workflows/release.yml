@@ -13,12 +13,19 @@ on:
       notes:
         type: string
         default: ""
+      status:
+        description: Play accepts only draft until the app's first release is rolled out by hand
+        type: choice
+        options: [completed, draft]
+        default: completed
 jobs:
   android:
     uses: pankajganhotra/tvc-core/.github/workflows/android-release.yml@main
     with:
       package-name: in.co.thevibecoder.crumblecup
       working-directory: app
+      java-version: "21" # lint crashes on the billing plugin with 17
+      status: ${{ inputs.status || 'completed' }}
       track: ${{ inputs.track || 'internal' }}
       release-notes: ${{ inputs.notes || github.ref_name }}
       upload: ${{ vars.PLAY_UPLOAD == 'true' }}
