@@ -30,10 +30,10 @@
         </activity>
         <!-- Don't delete the meta-data below.
              This is used by the Flutter tool to generate GeneratedPluginRegistrant.java -->
-        <!-- Google's sample AdMob app id. Replace together with lib/ads.dart when the real AdMob app exists. -->
+        <!-- Crumble Cup in AdMob. Which ads show is decided in lib/ads.dart. -->
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
-            android:value="ca-app-pub-3940256099942544~3347511713" />
+            android:value="ca-app-pub-1175295599866632~1539080706" />
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

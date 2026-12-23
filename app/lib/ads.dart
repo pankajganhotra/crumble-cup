@@ -3,11 +3,12 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:google_mobile_ads/google_mobile_ads.dart';
 
-/// Google's public test units. Swap these two and APPLICATION_ID in AndroidManifest.xml for the
-/// real AdMob ids; debug builds must keep the test units.
+/// Testers and debug builds see Google's test ads: tapping our own real ads can get the AdMob account banned.
+/// Set [live] to true in the build that goes to production, and nowhere else.
 class AdUnits {
-  static const rewarded = 'ca-app-pub-3940256099942544/5224354917';
-  static const interstitial = 'ca-app-pub-3940256099942544/1033173712';
+  static const live = false;
+  static const rewarded = live ? 'ca-app-pub-1175295599866632/7912917361' : 'ca-app-pub-3940256099942544/5224354917';
+  static const interstitial = live ? 'ca-app-pub-1175295599866632/9731422184' : 'ca-app-pub-3940256099942544/1033173712';
 }
 
 /// When an ad may follow a finished run. Pure, so the cap is unit-tested.
