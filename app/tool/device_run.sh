@@ -4,6 +4,7 @@ set -u
 adb() { timeout 60 adb "$@"; } # a frozen emulator must not hang the run
 P=in.co.thevibecoder.crumblecup; mkdir -p device
 timeout 300 adb install -r app/build/app/outputs/flutter-apk/app-release.apk || exit 1
+adb shell wm size 540x1200; adb shell wm density 210 # the emulator draws in software and froze at full size
 read -r W H < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
 shot() { adb exec-out screencap -p > "device/$1.png"; }
 tap() { adb shell input tap $((W * $1 / 1000)) $((H * $2 / 1000)); sleep "${3:-2}"; }
