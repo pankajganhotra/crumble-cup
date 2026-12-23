@@ -1,0 +1,39 @@
+name: crumblecup
+description: "Crumble Cup: slide the cup, catch the falling sweets."
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.3
+
+dependencies:
+  audioplayers: ^6.8.1
+  flutter:
+    sdk: flutter
+  google_mobile_ads: ^9.3.0
+  in_app_purchase: ^3.3.2
+  in_app_purchase_android: ^0.5.5
+  material_ui: ^1.1.0
+  shared_preferences: ^2.5.6
+  url_launcher: ^6.3.3
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  integration_test:
+    sdk: flutter
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/art/
+    - assets/sfx/
+    - assets/fonts/OFL.txt
+  fonts:
+    - family: Chonburi
+      fonts:
+        - asset: assets/fonts/Chonburi.ttf
+    - family: Figtree
+      fonts:
+        - asset: assets/fonts/Figtree.ttf
