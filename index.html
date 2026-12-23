@@ -35,7 +35,7 @@ h1{font:400 clamp(56px,17vw,76px)/.95 Chonburi,serif;text-shadow:0 3px 26px #000
 .scr p{max-width:19em;text-shadow:0 1px 10px #000c}
 #start p{margin:18px 0 26px;font-size:20px}
 .go{min-height:60px;padding:0 44px;border-radius:30px;background:radial-gradient(120% 160% at 30% 0,#4663b5,var(--glaze) 55%,#121d40);box-shadow:0 0 0 2px var(--gilt),0 14px 34px #0009,inset 0 1px 0 #ffffff55;transition:transform .15s}
-.go:active{transform:scale(.96)}
+.go:disabled{opacity:.7;cursor:default}.go:active{transform:scale(.96)}
 #bestline{margin-top:18px}
 #over{background:#0d1a14b8;justify-content:center;gap:6px}
 #final{font:400 112px/1 Chonburi,serif;color:var(--milk);text-shadow:0 4px 30px #000b}
@@ -50,7 +50,7 @@ h1{font:400 clamp(56px,17vw,76px)/.95 Chonburi,serif;text-shadow:0 3px 26px #000
     <div><div id="score" hidden>0</div><span id="mult"></span></div>
     <div id="lives" role="img" aria-label="3 misses left" hidden><img src="a/linzer.webp" alt=""><img src="a/linzer.webp" alt=""><img src="a/linzer.webp" alt=""></div>
   </div>
-  <section class="scr show" id="start"><h1>Crumble Cup</h1><p>Drag your thumb to slide the cup. Catch every cookie.</p><button class="go" id="play">Play</button><p id="bestline"></p></section>
+  <section class="scr show" id="start"><h1>Crumble Cup</h1><p>Drag your thumb to slide the cup. Catch every cookie.</p><button class="go" id="play" disabled>Loading</button><p id="bestline"></p></section>
   <section class="scr" id="over"><div id="final" aria-live="polite">0</div><p id="verdict"></p><button class="go" id="again">Play again</button><button class="txt" id="cont">Watch an ad to keep going</button></section>
   <section class="scr" id="ad"><p id="adtxt"></p></section>
 </main>
@@ -146,5 +146,7 @@ const plop=gold=>{const k=Math.pow(1.06,Math.min(g.combo,12));tone(300*k,120*k,.
 const crunch=()=>{hiss(.16,2400,.5);hiss(.09,700,.4)};
 
 reset();
-Promise.all([...KINDS,'gold','cup'].map(n=>{const i=new Image();i.src=`a/${n}.webp`;return i.decode().then(()=>raw[n]=i)})).then(()=>{size();new ResizeObserver(size).observe(stage);requestAnimationFrame(frame)});
+// Weak signal: keep retrying each picture, Play unlocks when all are in.
+const load=(n,k=0)=>{const i=new Image();i.src=`a/${n}.webp`+(k?'?r='+k:'');return i.decode().then(()=>raw[n]=i,()=>new Promise(f=>setTimeout(f,Math.min(4000,400*2**k))).then(()=>load(n,k+1)))};
+Promise.all([...KINDS,'gold','cup'].map(n=>load(n))).then(()=>{$('play').disabled=false;$('play').textContent='Play';size();new ResizeObserver(size).observe(stage);requestAnimationFrame(frame)});
 </script></body></html>
