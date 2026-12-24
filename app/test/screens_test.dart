@@ -2,6 +2,7 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:crumblecup/ads.dart';
+import 'package:crumblecup/daily.dart';
 import 'package:crumblecup/main.dart';
 import 'package:crumblecup/purchases.dart';
 import 'package:crumblecup/save.dart';
@@ -68,9 +69,8 @@ void main() {
     expect(find.text('Sign in with Google Play Games'), findsOneWidget);
     await t.tap(find.byTooltip('Back'));
     await t.pump(const Duration(milliseconds: 600));
-    await t.tap(find.byTooltip('Settings'));
+    showPremiumSheet(t.element(find.text('Play')), app);
     await t.pump(const Duration(milliseconds: 600));
-    await t.tap(find.textContaining('Premium: no ads'));
     await shot(t, 'premium');
     expect(find.text('Get Premium for ₹149.00'), findsOneWidget);
   });
