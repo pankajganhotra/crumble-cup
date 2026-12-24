@@ -8,9 +8,10 @@ adb shell wm size 540x1200; adb shell wm density 210 # the emulator draws in sof
 read -r W H < <(adb shell wm size | tail -1 | sed 's/.*: //; s/x/ /')
 shot() { adb exec-out screencap -p > "device/$1.png"; }
 tap() { adb shell input tap $((W * $1 / 1000)) $((H * $2 / 1000)); sleep "${3:-2}"; }
+adb shell am start -W -a android.settings.SETTINGS; sleep 12; shot 0-settings; free -m # the control: is the emulator well without the game?
 adb logcat -c
 timeout 600 adb logcat > device/log.txt & LOG=$!
-adb shell am start -W -n $P/.MainActivity; sleep 25; shot 1-home
+adb shell am start -W -n $P/.MainActivity; for t in 3 6 12; do sleep $t; free -m | sed -n 2p; adb shell cat /proc/meminfo | head -3; adb shell uptime; done; shot 1-home
 tap 500 470 3; shot 2-play
 for i in $(seq 8); do adb shell input swipe $((W / 5)) $((H * 9 / 10)) $((W * 4 / 5)) $((H * 9 / 10)) 500; adb shell input swipe $((W * 4 / 5)) $((H * 9 / 10)) $((W / 5)) $((H * 9 / 10)) 500; done; shot 3-play
 adb shell input keyevent 4; sleep 2; shot 4-back

@@ -8,7 +8,7 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        gpu: [swangle_indirect, guest, auto] # swiftshader_indirect froze the whole emulator
+        gpu: [swiftshader_indirect, guest]
     steps:
       - uses: actions/checkout@v5
       - name: Enable KVM
@@ -21,14 +21,15 @@ jobs:
         with: { channel: stable, cache: true }
       - working-directory: app
         run: flutter build apk --release --target-platform android-x64
+      - run: pkill java; sleep 3; free -m # Gradle and Kotlin keep gigabytes the emulator needs
       - uses: ReactiveCircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 34
           arch: x86_64
           target: google_apis
           profile: pixel_6
-          cores: 4
-          ram-size: 4096M
+          cores: 3
+          ram-size: 3072M
           disable-animations: false
           emulator-options: -no-window -gpu ${{ matrix.gpu }} -no-snapshot -noaudio -no-boot-anim
           script: bash app/tool/device_run.sh
