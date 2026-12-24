@@ -20,7 +20,7 @@ class StreakStrip extends StatelessWidget {
       child: Column(
         mainAxisSize: MainAxisSize.min,
         children: [
-          Text(head, style: t.titleMedium!.copyWith(color: n == 0 ? milkDim : gilt, shadows: textShade)),
+          Text(head, style: t.titleMedium!.copyWith(color: n == 0 ? milk : gilt, shadows: textShade)),
           const SizedBox(height: 10),
           Row(
             mainAxisSize: MainAxisSize.min,

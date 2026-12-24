@@ -135,7 +135,8 @@ class _GameScreenState extends State<GameScreen> {
       builder: (context, _) {
         final look = Look(save.equipped(Kind.cup), save.equipped(Kind.sweets), save.equipped(Kind.room));
         return AnnotatedRegion(
-          value: SystemUiOverlayStyle.light,
+          // The light preset paints the navigation bar black.
+          value: SystemUiOverlayStyle.light.copyWith(systemNavigationBarColor: Colors.transparent, systemNavigationBarContrastEnforced: false),
           child: Scaffold(
             body: Center(
               child: ConstrainedBox(
