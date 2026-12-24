@@ -2,7 +2,6 @@ import 'dart:io';
 import 'dart:ui' as ui;
 
 import 'package:crumblecup/ads.dart';
-import 'package:crumblecup/daily.dart';
 import 'package:crumblecup/main.dart';
 import 'package:crumblecup/purchases.dart';
 import 'package:crumblecup/save.dart';

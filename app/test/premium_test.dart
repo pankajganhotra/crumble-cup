@@ -5,6 +5,7 @@ import 'package:crumblecup/main.dart';
 import 'package:crumblecup/purchases.dart';
 import 'package:crumblecup/save.dart';
 import 'package:crumblecup/sfx.dart';
+import 'package:crumblecup/theme.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
