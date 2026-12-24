@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'ads.dart';
 import 'catalog.dart';
+import 'daily.dart';
 import 'main.dart';
 import 'rules.dart';
 import 'save.dart';
@@ -71,6 +72,9 @@ class _GameScreenState extends State<GameScreen> {
       case Ev.over:
         final now = RunTotals(run.score, run.caught, run.golds, run.bestCombo);
         unawaited(save.finishRun(now, already: booked));
+        final coins = app.streak.recordRound();
+        if (coins > 0) unawaited(save.addCoins(coins));
+        unawaited(app.games.submitScore(save.best));
         booked = now;
         Future.delayed(const Duration(milliseconds: 650), () {
           if (mounted && phase == Phase.play && run.over) setState(() => phase = Phase.over);
@@ -127,11 +131,12 @@ class _GameScreenState extends State<GameScreen> {
       _leave(again: false);
     },
     child: ListenableBuilder(
-      listenable: Listenable.merge([save, app.ads]),
+      listenable: Listenable.merge([save, app.ads, app.streak]),
       builder: (context, _) {
         final look = Look(save.equipped(Kind.cup), save.equipped(Kind.sweets), save.equipped(Kind.room));
         return AnnotatedRegion(
-          value: SystemUiOverlayStyle.light,
+          // The light preset paints the navigation bar black.
+          value: SystemUiOverlayStyle.light.copyWith(systemNavigationBarColor: Colors.transparent, systemNavigationBarContrastEnforced: false),
           child: Scaffold(
             body: Center(
               child: ConstrainedBox(
@@ -389,6 +394,8 @@ class _HomeLayer extends StatelessWidget {
                         const SizedBox(height: 12),
                         PlainButton('Shop', onTap: () => open(ShopScreen(app))),
                         if (save.best > 0) Text('Best ${save.best}', style: t.bodyLarge!.copyWith(shadows: textShade)),
+                        const SizedBox(height: 18),
+                        StreakStrip(app.streak),
                       ],
                     ),
                   ),

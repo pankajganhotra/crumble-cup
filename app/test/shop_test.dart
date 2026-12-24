@@ -39,10 +39,10 @@ void main() {
       final s = await open();
       await s.addCoins(300);
       await s.buyWithCoins(kulhad);
-      await s.setProfile(name: '  Someone with a long name ', avatar: 'don_pink');
+      await s.setProfile(name: '  Mina   Rao ', avatar: 'don_pink');
       await s.setSwitches(sound: false);
       final again = await open();
-      expect((again.coins, again.name, again.avatar, again.sound, again.equipped(Kind.cup).id), (50, 'Someone with a l', 'don_pink', false, 'kulhad'));
+      expect((again.coins, again.name, again.avatar, again.sound, again.equipped(Kind.cup).id), (50, 'Mina Rao', 'don_pink', false, 'kulhad'));
       await (await SharedPreferences.getInstance()).setString('save1', '{broken');
       expect((await open()).coins, 0);
     });
