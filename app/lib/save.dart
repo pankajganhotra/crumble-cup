@@ -15,6 +15,21 @@ class RunTotals {
   final int score, caught, golds, bestCombo;
 }
 
+/// 3-16 letters, digits or spaces, trimmed and single-spaced; null when it is not a valid name.
+String? cleanName(String raw) {
+  final s = raw.trim().replaceAll(RegExp(r' +'), ' ');
+  return RegExp(r'^[\p{L}\p{N} ]{3,16}$', unicode: true).hasMatch(s) ? s : null;
+}
+
+/// A Play Games name made to fit: odd characters dropped, cut to 16.
+String? fromPlayGames(String? raw) {
+  if (raw == null) return null;
+  final s = raw.replaceAll(RegExp(r'[^\p{L}\p{N} ]', unicode: true), '').trim().replaceAll(RegExp(r' +'), ' ');
+  return cleanName(s.length > 16 ? s.substring(0, 16) : s);
+}
+
+const defaultName = 'Barista';
+
 /// The player's profile, wallet and settings. Lives only on this phone.
 class Save extends ChangeNotifier {
   Save(this._prefs) {
@@ -41,7 +56,7 @@ class Save extends ChangeNotifier {
   static const _key = 'save1';
   final SharedPreferences _prefs;
 
-  String name = 'Barista', avatar = avatars.first;
+  String name = defaultName, avatar = avatars.first;
   int coins = 0, best = 0, runs = 0, caught = 0, golds = 0, bestCombo = 0;
   bool sound = true, vibration = true;
   final Set<String> _earned = {}, _paid = {};
@@ -128,10 +143,16 @@ class Save extends ChangeNotifier {
   }
 
   Future<void> setProfile({String? name, String? avatar}) async {
-    final n = name?.trim() ?? '';
-    if (n.isNotEmpty) this.name = n.characters16;
+    final n = cleanName(name ?? '');
+    if (n != null) this.name = n;
     if (avatars.contains(avatar)) this.avatar = avatar!;
     await _store();
+  }
+
+  /// Starts the name from Play Games, only while the player has not chosen one.
+  Future<void> adoptPlayGamesName(String? raw) async {
+    final n = fromPlayGames(raw);
+    if (name == defaultName && n != null) await setProfile(name: n);
   }
 
   Future<void> setSwitches({bool? sound, bool? vibration}) async {
@@ -142,15 +163,11 @@ class Save extends ChangeNotifier {
 
   /// Clears the profile, scores and coin items. Play purchases stay with the Google account.
   Future<void> reset() async {
-    name = 'Barista';
+    name = defaultName;
     avatar = avatars.first;
     coins = best = runs = caught = golds = bestCombo = 0;
     _earned.clear();
     _on.clear();
     await _store();
   }
-}
-
-extension on String {
-  String get characters16 => String.fromCharCodes(runes.take(16));
 }

@@ -1,9 +1,11 @@
 import 'dart:async';
 
+import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import 'catalog.dart';
+import 'daily.dart';
 import 'main.dart';
 import 'rules.dart';
 import 'save.dart';
@@ -358,7 +360,19 @@ class ProfileScreen extends StatefulWidget {
 
 class _ProfileScreenState extends State<ProfileScreen> {
   Save get save => widget.app.save;
+  Services get app => widget.app;
   late final _name = TextEditingController(text: save.name);
+  bool _badName = false;
+
+  Future<void> _signIn() async {
+    await app.games.signIn();
+    await save.adoptPlayGamesName(await app.games.playerName());
+    if (!mounted) return;
+    setState(() {
+      _name.text = save.name;
+      _badName = false;
+    });
+  }
 
   @override
   void dispose() {
@@ -368,7 +382,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
 
   @override
   Widget build(BuildContext context) => ListenableBuilder(
-    listenable: save,
+    listenable: Listenable.merge([save, app.streak]),
     builder: (context, _) {
       final t = Theme.of(context).textTheme;
       Widget stat(String k, String v) => Padding(
@@ -395,18 +409,34 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   maxLength: 16,
                   textInputAction: TextInputAction.done,
                   style: t.headlineMedium!.copyWith(fontSize: 26),
-                  decoration: const InputDecoration(
+                  inputFormatters: [FilteringTextInputFormatter.allow(RegExp(r'[\p{L}\p{N} ]', unicode: true))],
+                  decoration: InputDecoration(
                     labelText: 'Name',
-                    labelStyle: TextStyle(fontSize: 18, color: milkDim),
-                    enabledBorder: UnderlineInputBorder(borderSide: BorderSide(color: greenLine)),
-                    focusedBorder: UnderlineInputBorder(borderSide: BorderSide(color: gilt, width: 2)),
-                    counterStyle: TextStyle(fontSize: 14, color: milkDim),
+                    errorText: _badName ? '3 to 16 letters, digits or spaces' : null,
+                    errorStyle: const TextStyle(fontSize: 14, color: gilt),
+                    focusedErrorBorder: const UnderlineInputBorder(borderSide: BorderSide(color: gilt, width: 2)),
+                    errorBorder: const UnderlineInputBorder(borderSide: BorderSide(color: gilt)),
+                    labelStyle: const TextStyle(fontSize: 18, color: milkDim),
+                    enabledBorder: const UnderlineInputBorder(borderSide: BorderSide(color: greenLine)),
+                    focusedBorder: const UnderlineInputBorder(borderSide: BorderSide(color: gilt, width: 2)),
+                    counterStyle: const TextStyle(fontSize: 14, color: milkDim),
                   ),
-                  onChanged: (v) => save.setProfile(name: v),
+                  onChanged: (v) {
+                    setState(() => _badName = cleanName(v) == null);
+                    save.setProfile(name: v);
+                  },
                 ),
               ),
             ],
           ),
+          if (app.games.available) ...[
+            const SizedBox(height: 6),
+            PlainButton(
+              app.games.signedIn ? 'Signed in to Google Play Games' : 'Sign in with Google Play Games',
+              onTap: app.games.signedIn ? null : _signIn,
+            ),
+            Text('Optional. Your name stays on this phone.', style: t.bodyMedium!.copyWith(color: milkDim)),
+          ],
           const SizedBox(height: 18),
           Text('Picture', style: t.titleMedium),
           const SizedBox(height: 10),
@@ -430,10 +460,12 @@ class _ProfileScreenState extends State<ProfileScreen> {
           Text('${save.best}', style: t.displayLarge),
           Text('best score', style: t.bodyLarge!.copyWith(color: milkDim)),
           const SizedBox(height: 10),
+          stat('Daily streak', '${app.streak.state.shownCurrent(DateTime.now())}'),
+          stat('Longest daily streak', '${app.streak.state.longest}'),
           stat('Runs', '${save.runs}'),
           stat('Sweets caught', '${save.caught}'),
           stat('Gold ones', '${save.golds}'),
-          stat('Longest streak', '${save.bestCombo}'),
+          stat('Best combo', '${save.bestCombo}'),
           stat('Collection', '${save.ownedCount} of ${catalog.length}'),
           const SizedBox(height: 12),
           Text('On the counter', style: t.titleMedium),
@@ -522,25 +554,7 @@ class _SettingsScreenState extends State<SettingsScreen> {
           toggle('Sound', save.sound, (v) => save.setSwitches(sound: v)),
           toggle('Vibration', save.vibration, (v) => save.setSwitches(vibration: v)),
           const SizedBox(height: 20),
-          Text(save.adsRemoved ? 'Ads are off' : 'Remove ads', style: t.headlineMedium!.copyWith(fontSize: 26)),
-          const SizedBox(height: 4),
-          Text(
-            save.adsRemoved
-                ? 'No ads between runs. You can still choose to watch one for coins or an extra life.'
-                : 'No more ads between runs. You can still choose to watch one for coins or an extra life.',
-            style: t.bodyMedium!.copyWith(color: milkDim),
-          ),
-          const SizedBox(height: 14),
-          if (!save.adsRemoved)
-            GlazeButton(
-              waiting
-                  ? 'Waiting for payment'
-                  : price == null
-                  ? 'Not available right now'
-                  : 'Remove ads for $price',
-              onTap: waiting || price == null || app.shop.busy != null ? null : () => app.shop.buy(removeAds),
-            ),
-          const SizedBox(height: 8),
+          link(save.adsRemoved ? 'Premium: on' : (waiting ? 'Premium: waiting for payment' : 'Premium: no ads${price == null ? '' : ', $price'}'), () => showPremiumSheet(context, app)),
           link('Restore purchases', () => app.shop.restore()),
           if (note != null)
             Semantics(

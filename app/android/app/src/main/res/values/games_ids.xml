@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Play Console → Play Games Services → Configuration → Application ID.
+         Placeholder until the owner creates the Play Games project. -->
+    <string name="app_id" translatable="false">0</string>
+</resources>

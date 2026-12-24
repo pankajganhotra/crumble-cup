@@ -8,8 +8,10 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'ads.dart';
 import 'game_screen.dart';
 import 'purchases.dart';
+import 'play_games.dart';
 import 'save.dart';
 import 'sfx.dart';
+import 'streak.dart';
 import 'theme.dart';
 
 Future<void> main() async {
@@ -18,7 +20,8 @@ Future<void> main() async {
     yield LicenseEntryWithLineBreaks(const ['Chonburi', 'Figtree'], await rootBundle.loadString('assets/fonts/OFL.txt'));
   });
   final save = Save(await SharedPreferences.getInstance());
-  final app = Services(save, Purchases(kIsWeb ? null : PlayBilling(), save), kIsWeb ? Ads() : AdMobAds(), Sfx(save));
+  final streak = Streak()..load(await SharedPreferences.getInstance());
+  final app = Services(save, Purchases(kIsWeb ? null : PlayBilling(), save), kIsWeb ? Ads() : AdMobAds(), Sfx(save), streak: streak);
   runApp(CrumbleCup(app));
   // None of these hold up the game.
   unawaited(app.sfx.load());
@@ -27,11 +30,13 @@ Future<void> main() async {
 }
 
 class Services {
-  Services(this.save, this.shop, this.ads, this.sfx);
+  Services(this.save, this.shop, this.ads, this.sfx, {Streak? streak, PlayGames? games}) : streak = streak ?? Streak(), games = games ?? PlayGames.instance;
   final Save save;
   final Purchases shop;
   final Ads ads;
   final Sfx sfx;
+  final Streak streak;
+  final PlayGames games;
 }
 
 class CrumbleCup extends StatefulWidget {

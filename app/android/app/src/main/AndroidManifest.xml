@@ -34,6 +34,10 @@
         <meta-data
             android:name="com.google.android.gms.ads.APPLICATION_ID"
             android:value="ca-app-pub-1175295599866632~1539080706" />
+        <!-- Play Games app id from games_ids.xml; unused while lib/play_games_ids.dart is empty. -->
+        <meta-data
+            android:name="com.google.android.gms.games.APP_ID"
+            android:value="@string/app_id" />
         <meta-data
             android:name="flutterEmbedding"
             android:value="2" />

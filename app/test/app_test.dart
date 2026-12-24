@@ -66,7 +66,7 @@ void main() {
 
     await t.tap(find.byTooltip('Settings'));
     await tick();
-    expect(find.text('Remove ads for ₹149.00'), findsOneWidget);
+    expect(find.text('Premium: no ads, ₹149.00'), findsOneWidget);
     await t.tap(find.byTooltip('Back'));
     await tick();
 
