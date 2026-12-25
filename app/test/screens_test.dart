@@ -64,6 +64,7 @@ void main() {
 
     await t.pumpWidget(RepaintBoundary(key: key, child: CrumbleCup(app)));
     await shot(t, 'home');
+    expect(find.text('Leaderboard'), findsOneWidget);
     await t.tap(find.bySemanticsLabel('Profile, Asha K'));
     await shot(t, 'player');
     expect(find.text('Sign in with Google Play Games'), findsOneWidget);

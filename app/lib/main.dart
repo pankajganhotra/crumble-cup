@@ -27,6 +27,7 @@ Future<void> main() async {
   unawaited(app.sfx.load());
   unawaited(app.shop.start());
   unawaited(app.ads.init());
+  unawaited(app.games.refresh().then((_) => app.games.submitScore(save.best)));
 }
 
 class Services {
@@ -37,6 +38,14 @@ class Services {
   final Sfx sfx;
   final Streak streak;
   final PlayGames games;
+
+  /// Signs in if needed, sends the best score so far, then opens the leaderboard.
+  Future<void> openLeaderboard() async {
+    if (!games.signedIn) await games.signIn();
+    if (!games.signedIn) return;
+    await games.submitScore(save.best);
+    await games.showLeaderboard();
+  }
 }
 
 class CrumbleCup extends StatefulWidget {

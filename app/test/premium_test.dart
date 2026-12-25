@@ -52,6 +52,13 @@ void main() {
     expect(save.name, 'RajKumar99'); // invalid names are refused
   });
 
+  test('Leaderboard signs in, sends the best score, then opens', () async {
+    await save.finishRun(const RunTotals(940, 61, 4, 12));
+    final games = GamesOffered();
+    await Services(save, shop, Ads(), Sfx(save), games: games).openLeaderboard();
+    expect(games.calls, ['score 940', 'open']);
+  });
+
   testWidgets('Premium sheet shows the Play price, honest list and Restore; bought shows it is on', (t) async {
     await t.runAsync(() async {
       for (final f in ['Chonburi', 'Figtree']) {

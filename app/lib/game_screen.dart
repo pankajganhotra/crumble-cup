@@ -392,7 +392,13 @@ class _HomeLayer extends StatelessWidget {
                         const SizedBox(height: 24),
                         GlazeButton('Play', big: true, onTap: onPlay),
                         const SizedBox(height: 12),
-                        PlainButton('Shop', onTap: () => open(ShopScreen(app))),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.center,
+                          children: [
+                            PlainButton('Shop', onTap: () => open(ShopScreen(app))),
+                            if (app.games.available) PlainButton('Leaderboard', onTap: app.openLeaderboard),
+                          ],
+                        ),
                         if (save.best > 0) Text('Best ${save.best}', style: t.bodyLarge!.copyWith(shadows: textShade)),
                         const SizedBox(height: 18),
                         StreakStrip(app.streak),
