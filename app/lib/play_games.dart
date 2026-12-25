@@ -14,6 +14,8 @@ abstract class PlayGames {
   /// False while the ids are empty: the UI shows nothing about Play Games.
   bool get available;
   bool get signedIn;
+  /// Picks up a sign-in from an earlier launch, without asking.
+  Future<void> refresh();
   Future<void> signIn();
   Future<String?> playerName();
   Future<void> submitScore(int score);
@@ -25,6 +27,8 @@ class _Off extends PlayGames {
   bool get available => false;
   @override
   bool get signedIn => false;
+  @override
+  Future<void> refresh() async {}
   @override
   Future<void> signIn() async {}
   @override
@@ -41,6 +45,15 @@ class _Live extends PlayGames {
   bool get available => true;
   @override
   bool get signedIn => _in;
+
+  @override
+  Future<void> refresh() async {
+    try {
+      _in = await GamesServices.isSignedIn;
+    } catch (e) {
+      debugPrint('Play Games check failed: $e');
+    }
+  }
 
   @override
   Future<void> signIn() async {
@@ -65,7 +78,7 @@ class _Live extends PlayGames {
 
   @override
   Future<void> submitScore(int score) async {
-    if (!_in) return;
+    if (!_in || score <= 0) return;
     try {
       await GamesServices.submitScore(score: Score(androidLeaderboardID: PlayGamesIds.leaderboardBestScore, value: score));
     } catch (e) {

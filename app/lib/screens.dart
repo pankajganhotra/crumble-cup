@@ -367,6 +367,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Future<void> _signIn() async {
     await app.games.signIn();
     await save.adoptPlayGamesName(await app.games.playerName());
+    await app.games.submitScore(save.best);
     if (!mounted) return;
     setState(() {
       _name.text = save.name;
@@ -435,7 +436,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               app.games.signedIn ? 'Signed in to Google Play Games' : 'Sign in with Google Play Games',
               onTap: app.games.signedIn ? null : _signIn,
             ),
-            Text('Optional. Your name stays on this phone.', style: t.bodyMedium!.copyWith(color: milkDim)),
+            Text('Optional. Your best score joins the Google Play leaderboard.', style: t.bodyMedium!.copyWith(color: milkDim)),
           ],
           const SizedBox(height: 18),
           Text('Picture', style: t.titleMedium),
