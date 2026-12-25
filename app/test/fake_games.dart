@@ -17,7 +17,7 @@ class GamesOffered extends PlayGames {
   @override
   Future<String?> playerName() async => _in ? name : null;
   @override
-  Future<void> submitScore(int score) async => calls.add('score $score')
+  Future<void> submitScore(int score) async => calls.add('score $score');
   @override
-  Future<void> showLeaderboard() async => calls.add('open')
+  Future<void> showLeaderboard() async => calls.add('open');
 }
